@@ -12,6 +12,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from siparis.builder import COUPONS, CorporateOrderBuilder, IndividualOrderBuilder, OrderBuilder, OrderDirector
+from siparis.cart import AddItemCommand, AddMenuCommand, Cart, CartHistory, ClearCartCommand, RemoveItemCommand
 from siparis.checkout import CheckoutService
 from siparis.delivery import (
     BadWeatherExpressDelivery,
@@ -173,7 +174,8 @@ class DemoApp:
         OrderBuilder.next_id = 1001  # "Sıfırla" sonrası sipariş numaraları yeniden #1001'den başlasın
         self.catalog = default_catalog()
         self.director = OrderDirector(self.catalog)
-        self.cart: list[MenuItem] = []
+        self.cart = Cart()
+        self.cart_history = CartHistory()
         self.orders: dict[int, Order] = {}
         self.meta: dict[int, dict] = {}
         self.events: list[dict] = []
@@ -249,15 +251,29 @@ class DemoApp:
         if qty < 1 or qty > 50:
             raise DemoError("Adet 1 ile 50 arasında olmalı.")
         item = apply_extras(self._product(product), list(extras))
-        self.cart.extend([item] * qty)
+        self._run(AddItemCommand(self.cart, item, qty))
 
     def cart_remove(self, index: int) -> None:
         if not 0 <= index < len(self.cart):
             raise DemoError("Sepette böyle bir satır yok.")
-        del self.cart[index]
+        self._run(RemoveItemCommand(self.cart, index))
 
     def cart_clear(self) -> None:
-        self.cart = []
+        if len(self.cart) == 0:
+            raise DemoError("Sepet zaten boş.")
+        self._run(ClearCartCommand(self.cart))
+
+    def cart_undo(self) -> None:
+        command = self.cart_history.undo()
+        self._log("CartHistory", f"Geri alındı: {command.description()}")
+
+    def cart_redo(self) -> None:
+        command = self.cart_history.redo()
+        self._log("CartHistory", f"Yinelendi: {command.description()}")
+
+    def _run(self, command) -> None:
+        self.cart_history.execute(command)
+        self._log("CartHistory", f"{type(command).__name__}: {command.description()}")
 
     def cart_preset(self, key: str, headcount: int = 4) -> None:
         """Director hazır menüyü bir builder'a kurar; kurulan ürünler sepete aktarılır."""
@@ -269,17 +285,17 @@ class DemoApp:
             method(scratch, headcount=int(headcount))
         else:
             method(scratch)
-        self.cart.extend(scratch.items)
+        self._run(AddMenuCommand(self.cart, PRESETS[key][0], scratch.items))
 
     def cart_info(self) -> dict:
         groups: list[dict] = []
-        for index, item in enumerate(self.cart):
+        for index, item in enumerate(self.cart.items):
             if groups and groups[-1]["item"] is item:
                 groups[-1]["qty"] += 1
                 groups[-1]["indexes"].append(index)
             else:
                 groups.append({"item": item, "qty": 1, "indexes": [index]})
-        subtotal = sum((i.price() for i in self.cart), Decimal("0"))
+        subtotal = sum((i.price() for i in self.cart.items), Decimal("0"))
         return {
             "lines": [
                 {**item_dict(g["item"]), "qty": g["qty"], "index": g["indexes"][-1],
@@ -288,6 +304,9 @@ class DemoApp:
             ],
             "count": len(self.cart),
             "subtotal": money(subtotal),
+            "can_undo": self.cart_history.can_undo(),
+            "can_redo": self.cart_history.can_redo(),
+            "history": self.cart_history.descriptions(),
         }
 
     # ----------------------------------------------------- Builder: sipariş
@@ -295,7 +314,7 @@ class DemoApp:
         corporate = data.get("type") == "kurumsal"
         builder: OrderBuilder = CorporateOrderBuilder() if corporate else IndividualOrderBuilder()
         builder.for_customer(Customer(f"C-{OrderBuilder.next_id}", data.get("name", ""), data.get("phone", "")))
-        for item in self.cart:
+        for item in self.cart.items:
             builder.add_item(item)
         if not data.get("pickup_only"):
             builder.deliver_to(data.get("address", ""), float(data.get("distance") or 0))
@@ -318,7 +337,8 @@ class DemoApp:
             self.analytics,
         ):
             order.attach(observer)
-        self.cart = []
+        self.cart.replace_all([])
+        self.cart_history.clear()
         self._log("OrderBuilder", f"{type(builder).__name__}.build() → Sipariş #{order.id} oluşturuldu", order.id)
         return order.id
 

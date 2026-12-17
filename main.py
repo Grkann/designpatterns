@@ -1,4 +1,5 @@
 from siparis.builder import CorporateOrderBuilder, IndividualOrderBuilder, OrderBuildError, OrderDirector
+from siparis.cart import AddItemCommand, Cart, CartHistory, ClearCartCommand, RemoveItemCommand
 from siparis.checkout import CheckoutService
 from siparis.delivery import (
     BadWeatherExpressDelivery,
@@ -35,6 +36,20 @@ def main():
     couriers = CourierDispatcher(["Ahmet", "Zeynep"])
     kolaypay = KolayPayAdapter(KolayPayClient())
     globalcard = GlobalCardAdapter(GlobalCardSDK())
+
+    title("0) Sepet — Command (geri al / yinele)")
+    cart = Cart()
+    history = CartHistory()
+    history.execute(AddItemCommand(cart, menu["burger"], 2))
+    history.execute(AddItemCommand(cart, ExtraCheese(menu["pizza"])))
+    history.execute(RemoveItemCommand(cart, 0))
+    history.execute(ClearCartCommand(cart))
+    print(f"  Temizlendikten sonra sepette {len(cart)} ürün var")
+    print(f"  Geri alındı: {history.undo().description()} → {len(cart)} ürün")
+    print(f"  Geri alındı: {history.undo().description()} → {len(cart)} ürün")
+    print(f"  Yinelendi: {history.redo().description()} → {len(cart)} ürün")
+    for item in cart.items:
+        print(f"  - {item.description()}")
 
     title("1) Bireysel sipariş — Builder + Decorator + Strategy + KolayPay Adapter")
     ayse = Customer("C-1", "Ayşe Yılmaz", "0555 111 22 33")

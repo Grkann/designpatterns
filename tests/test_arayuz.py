@@ -29,7 +29,7 @@ def test_director_preset_fills_cart_and_build_clears_it():
     app.cart_preset("ofis", headcount=2)
     assert app.cart_info()["count"] == 7
     order_id = app.build_order(CORPORATE)
-    assert app.cart == [] and app.orders[order_id].invoice.company_name == "Kaya A.Ş."
+    assert app.cart.items == [] and app.orders[order_id].invoice.company_name == "Kaya A.Ş."
 
 
 def test_quotes_mark_unavailable_strategies():

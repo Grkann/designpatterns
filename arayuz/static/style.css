@@ -381,3 +381,7 @@ body.auto { cursor: none; }
 .toast.err { background: var(--bad); }
 .toast.ok { background: var(--ok); }
 .toast .kind { display: block; font-family: var(--mono); font-size: .75rem; opacity: .8; }
+
+.cmd-history { margin: .2rem 0 .6rem 1.2rem; padding: 0; font-size: .82rem; color: var(--muted); }
+.cmd-history li { margin: .1rem 0; }
+.cmd-history li:last-child { color: var(--ink); font-weight: 600; }

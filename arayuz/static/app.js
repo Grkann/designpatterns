@@ -188,9 +188,17 @@ function viewCart() {
     </div>
     <div>
       <div class="card cart-card">
-        <div class="spread"><h2>Sepet</h2>${cart.count ? `<button class="btn ghost small" data-act="clear">Temizle</button>` : ""}</div>
+        <div class="spread"><h2>Sepet</h2>
+          <div class="row">
+            <button class="btn ghost small" data-act="undo" title="CartHistory.undo()" ${cart.can_undo ? "" : "disabled"}>↶ Geri al</button>
+            <button class="btn ghost small" data-act="redo" title="CartHistory.redo()" ${cart.can_redo ? "" : "disabled"}>↷ Yinele</button>
+            ${cart.count ? `<button class="btn ghost small" data-act="clear">Temizle</button>` : ""}
+          </div>
+        </div>
         ${lines}
         <div class="total-row"><span>Ara toplam (${cart.count} ürün)</span><span>${tl(cart.subtotal)}</span></div>
+        ${cart.history.length ? `<h3>İşlem geçmişi — <code class="inline">CartHistory</code></h3>
+        <ol class="cmd-history">${cart.history.map((h) => `<li>${esc(h)}</li>`).join("")}</ol>` : ""}
         <h3>Hazır menüler — <code class="inline">OrderDirector</code></h3>
         <div class="row">${presets}</div>
         <div class="next"><button class="btn primary" data-act="goto" data-n="2" ${cart.count ? "" : "disabled"}>Sipariş bilgileri →</button></div>
@@ -835,6 +843,14 @@ const ACTS = {
   },
   async clear() {
     await run(() => api("/api/cart/clear", {}));
+    render();
+  },
+  async undo() {
+    await run(() => api("/api/cart/undo", {}));
+    render();
+  },
+  async redo() {
+    await run(() => api("/api/cart/redo", {}));
     render();
   },
   async preset(d) {

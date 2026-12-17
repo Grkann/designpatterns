@@ -87,6 +87,10 @@ class Handler(BaseHTTPRequestHandler):
             return app.cart_remove(int(d["index"]))
         if path == "/api/cart/clear":
             return app.cart_clear()
+        if path == "/api/cart/undo":
+            return app.cart_undo()
+        if path == "/api/cart/redo":
+            return app.cart_redo()
         if path == "/api/cart/preset":
             return app.cart_preset(d["key"], d.get("headcount", 4))
         if path == "/api/orders":
