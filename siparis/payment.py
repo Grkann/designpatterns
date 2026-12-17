@@ -1,8 +1,9 @@
 # Adapter (Yapısal) — 1. Aşama İyileştirilmiş Sürüm
 # Target: PaymentGateway
-# Adapter: KolayPayAdapter, GlobalCardAdapter, FailoverPaymentGateway
+# Adapter: KolayPayAdapter, GlobalCardAdapter
 # Adaptee: KolayPayClient, GlobalCardSDK
 # Client: CheckoutService, RefundHandler
+# FailoverPaymentGateway adaptör değil: aynı PaymentGateway arayüzündeki iki ödeme yolunu sarar.
 
 from __future__ import annotations
 
