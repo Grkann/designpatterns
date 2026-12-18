@@ -1,5 +1,6 @@
 # ConcreteObserver sınıfları — 4. Aşama İyileştirilmiş Sürüm
-# Mevcut dinleyiciler: CustomerNotifier, RestaurantPanel, CourierDispatcher, RefundHandler
+# Mevcut dinleyiciler: RestaurantPanel, CourierDispatcher, RefundHandler
+# Müşteri bildirimleri (SmsNotifier, EmailNotifier, PushNotifier) notification_channels.py içinde
 # Yeni dinleyiciler: AuditLogObserver, AnalyticsObserver
 
 from __future__ import annotations
@@ -11,35 +12,9 @@ from .notifications import OrderEvent, OrderObserver
 from .order_state import (
     CancelledState,
     DeliveredState,
-    OnTheWayState,
     PreparingState,
-    ReadyForPickupState,
     ReceivedState,
 )
-
-
-class CustomerNotifier(OrderObserver):
-    def __init__(self, output=print) -> None:
-        self.output = output
-
-    def update(self, event: OrderEvent) -> None:
-        order = event.order
-        state = event.new_state
-        if isinstance(state, ReceivedState):
-            text = f"#{order.id} numaralı siparişiniz alındı. Tutar: {fmt(order.paid_amount)}"
-        elif isinstance(state, PreparingState):
-            text = "Siparişiniz hazırlanıyor."
-        elif isinstance(state, OnTheWayState):
-            text = f"Siparişiniz yola çıktı. Tahmini süre: {order.price.estimated_minutes} dk."
-        elif isinstance(state, ReadyForPickupState):
-            text = "Siparişiniz hazır, restorandan teslim alabilirsiniz."
-        elif isinstance(state, DeliveredState):
-            text = "Afiyet olsun! Siparişiniz teslim edildi."
-        elif isinstance(state, CancelledState):
-            text = f"Siparişiniz iptal edildi ({state.reason})."
-        else:
-            return
-        self.output(f"[SMS -> {order.customer.phone}] {text}")
 
 
 class RestaurantPanel(OrderObserver):

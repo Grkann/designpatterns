@@ -309,7 +309,7 @@ code.inline { background: var(--soft); border: 1px solid var(--line); border-rad
   margin-right: .35rem; vertical-align: 1px;
 }
 .src.Order { background: #efe6fd; color: var(--behav); }
-.src.CustomerNotifier { background: #e3f4ea; color: var(--ok); }
+.src.SmsNotifier, .src.EmailNotifier, .src.PushNotifier { background: #e3f4ea; color: var(--ok); }
 .src.RestaurantPanel { background: #fff2d9; color: #a5650a; }
 .src.CourierDispatcher { background: #e8efff; color: var(--struct); }
 .src.RefundHandler { background: var(--bad-soft); color: var(--bad); }
@@ -385,3 +385,5 @@ body.auto { cursor: none; }
 .cmd-history { margin: .2rem 0 .6rem 1.2rem; padding: 0; font-size: .82rem; color: var(--muted); }
 .cmd-history li { margin: .1rem 0; }
 .cmd-history li:last-child { color: var(--ink); font-weight: 600; }
+.channel-seg { margin: .3rem 0 0; }
+.channel-seg button { white-space: nowrap; }

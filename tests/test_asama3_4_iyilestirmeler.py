@@ -16,10 +16,10 @@ from siparis.observers import (
     AnalyticsObserver,
     AuditLogObserver,
     CourierDispatcher,
-    CustomerNotifier,
     RefundHandler,
     RestaurantPanel,
 )
+from siparis.notification_channels import SmsNotifier
 from siparis.order import Customer, PaymentRecord
 from siparis.order_state import (
     AwaitingPaymentState,
@@ -288,7 +288,7 @@ class TestEndToEndSixPatternsIntegration(unittest.TestCase):
         audit = AuditLogObserver()
         analytics = AnalyticsObserver()
         for obs in (
-            CustomerNotifier(output=logs.append),
+            SmsNotifier(output=logs.append),
             panel,
             dispatcher,
             RefundHandler(gateway, output=logs.append),

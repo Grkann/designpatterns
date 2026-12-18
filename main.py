@@ -12,7 +12,8 @@ from siparis.external.globalcard import GlobalCardSDK
 from siparis.external.kolaypay import KolayPayClient
 from siparis.menu import DoubleMeat, ExtraCheese, ExtraNotApplicableError, ExtraSauce, default_catalog
 from siparis.money import fmt
-from siparis.observers import CourierDispatcher, CustomerNotifier, RefundHandler, RestaurantPanel
+from siparis.notification_channels import ChannelError, EmailNotifier, PushNotifier, SmsNotifier
+from siparis.observers import CourierDispatcher, RefundHandler, RestaurantPanel
 from siparis.order import Customer
 from siparis.order_state import InvalidTransitionError
 from siparis.payment import GlobalCardAdapter, KolayPayAdapter
@@ -22,8 +23,8 @@ def title(text):
     print(f"\n{'=' * 64}\n{text}\n{'=' * 64}")
 
 
-def watch(order, gateway, panel, couriers):
-    order.attach(CustomerNotifier())
+def watch(order, gateway, panel, couriers, notifier):
+    order.attach(notifier)
     order.attach(panel)
     order.attach(couriers)
     order.attach(RefundHandler(gateway))
@@ -51,8 +52,16 @@ def main():
     for item in cart.items:
         print(f"  - {item.description()}")
 
+    title("0b) Bildirim kanalı — Factory Method")
+    for notifier in (SmsNotifier(), EmailNotifier(), PushNotifier()):
+        print(f"  {type(notifier).__name__}.create_channel() → {type(notifier.channel).__name__}")
+    try:
+        EmailNotifier().check(Customer("C-10", "Can", "0544"))
+    except ChannelError as e:
+        print(f"  Beklenen hata: {e}")
+
     title("1) Bireysel sipariş — Builder + Decorator + Strategy + KolayPay Adapter")
-    ayse = Customer("C-1", "Ayşe Yılmaz", "0555 111 22 33")
+    ayse = Customer("C-1", "Ayşe Yılmaz", "0555 111 22 33", "ayse@ornek.com")
     order = (
         IndividualOrderBuilder()
         .for_customer(ayse)
@@ -83,7 +92,7 @@ def main():
     for q in checkout.quote_options(order, strategies):
         print(f"  {q.method_name:22} ücret {fmt(q.delivery_fee):>10}  toplam {fmt(q.total):>10}  ~{q.estimated_minutes} dk")
 
-    watch(order, kolaypay, panel, couriers)
+    watch(order, kolaypay, panel, couriers, EmailNotifier())
     print()
     checkout.checkout(order, ExpressDelivery())
     order.accept()
@@ -103,7 +112,7 @@ def main():
     office = corp.build()
     print(f"  {len(office.items)} ürün, ara toplam {fmt(office.subtotal())}, fatura: {office.invoice.company_name}")
 
-    watch(office, globalcard, panel, couriers)
+    watch(office, globalcard, panel, couriers, SmsNotifier())
     print()
     CheckoutService(globalcard).checkout(office, StandardDelivery())
     office.accept()
@@ -114,7 +123,7 @@ def main():
     b = IndividualOrderBuilder().for_customer(can)
     director.make_pizza_night(b)
     pickup = b.build()
-    watch(pickup, kolaypay, panel, couriers)
+    watch(pickup, kolaypay, panel, couriers, PushNotifier())
     CheckoutService(kolaypay).checkout(pickup, PickupDelivery())
     pickup.accept()
     pickup.hand_over()

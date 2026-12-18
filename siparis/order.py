@@ -11,6 +11,7 @@ class Customer:
     id: str
     name: str
     phone: str
+    email: str = ""
 
 
 @dataclass

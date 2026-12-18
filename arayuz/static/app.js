@@ -14,6 +14,8 @@ const S = {
     type: "bireysel",
     name: "Ayşe Yılmaz",
     phone: "0555 111 22 33",
+    email: "ayse@ornek.com",
+    channel: "sms",
     address: "Kampüs Yurdu B Blok",
     distance: "4.5",
     coupon: "OGRENCI15",
@@ -34,8 +36,8 @@ const S = {
 };
 
 const STEPS = [
-  { n: 1, t: "Sepet", p: "Decorator · Director", pills: ["Decorator", "Builder"] },
-  { n: 2, t: "Sipariş bilgileri", p: "Builder", pills: ["Builder"] },
+  { n: 1, t: "Sepet", p: "Decorator · Director · Command", pills: ["Decorator", "Builder", "Command"] },
+  { n: 2, t: "Sipariş bilgileri", p: "Builder · Factory Method", pills: ["Builder", "Factory Method"] },
   { n: 3, t: "Teslimat", p: "Strategy", pills: ["Strategy"] },
   { n: 4, t: "Ödeme", p: "Adapter", pills: ["Adapter"] },
   { n: 5, t: "Sipariş takibi", p: "State · Observer", pills: ["State", "Observer"] },
@@ -43,7 +45,10 @@ const STEPS = [
 
 const SOURCE_LABEL = {
   Order: "Durum",
-  CustomerNotifier: "Müşteri SMS",
+  SmsNotifier: "Müşteri SMS",
+  EmailNotifier: "Müşteri e-posta",
+  PushNotifier: "Uygulama bildirimi",
+  CartHistory: "Sepet",
   RestaurantPanel: "Restoran",
   CourierDispatcher: "Kurye",
   RefundHandler: "İade",
@@ -249,6 +254,12 @@ function viewBuilder() {
       <div class="fields">
         <label class="f">Ad soyad<input data-f="name" value="${esc(f.name)}"></label>
         <label class="f">Telefon<input data-f="phone" value="${esc(f.phone)}"></label>
+        <label class="f">E-posta<input data-f="email" value="${esc(f.email)}"></label>
+        <div class="f full">Bildirim kanalı
+          <div class="seg channel-seg">${S.catalog.channels
+            .map((c) => `<button class="${f.channel === c.key ? "on" : ""}" data-act="ochannel" data-v="${c.key}" title="${c.cls}.create_channel()">${esc(c.name)}</button>`)
+            .join("")}</div>
+        </div>
         <label class="f full">Adres<input data-f="address" value="${esc(f.address)}" ${f.pickup_only ? "disabled" : ""}></label>
         <label class="f">Mesafe (km)<input data-f="distance" type="number" step="0.5" value="${esc(f.distance)}" ${f.pickup_only ? "disabled" : ""}></label>
         <label class="check" style="align-self:end;padding-bottom:.5rem"><input type="checkbox" data-f="pickup_only" ${f.pickup_only ? "checked" : ""}> Adres yok (gel-al)</label>
@@ -272,7 +283,11 @@ function viewBuilder() {
   ${note("create", "Builder", "Yaratımsal", [
     ["Builder", "OrderBuilder"], ["ConcreteBuilder", "IndividualOrderBuilder, CorporateOrderBuilder"],
     ["Director", "OrderDirector"], ["Product", "Order"],
-  ], "Siparişi adım adım kurar. Bireysel ve kurumsal siparişin kuralları kendi builder'ında durur; 9 parametreli bir kurucu yerine okunur bir zincir çıkar.")}`;
+  ], "Siparişi adım adım kurar. Bireysel ve kurumsal siparişin kuralları kendi builder'ında durur; 9 parametreli bir kurucu yerine okunur bir zincir çıkar.")}
+  ${note("create", "Factory Method", "Yaratımsal", [
+    ["Creator", "CustomerNotifier"], ["ConcreteCreator", "SmsNotifier, EmailNotifier, PushNotifier"],
+    ["Product", "NotificationChannel"], ["ConcreteProduct", "SmsChannel, EmailChannel, PushChannel"],
+  ], "Bildirim mesajı her kanalda aynı hazırlanır; hangi kanal nesnesinin üretileceğine create_channel() ile alt sınıf karar verir. Yeni kanal mevcut kodu değiştirmeden eklenir.")}`;
 }
 
 function updateBuilderCode() {
@@ -283,7 +298,7 @@ function updateBuilderCode() {
   const s = (v) => `<span class="s">"${esc(v)}"</span>`;
   const m = (name) => `  .<span class="m">${name}</span>`;
   const lines = [`<span class="k">${corp ? "CorporateOrderBuilder" : "IndividualOrderBuilder"}</span>()`];
-  lines.push(`${m("for_customer")}(<span class="k">Customer</span>(${s(f.name)}, ${s(f.phone)}))`);
+  lines.push(`${m("for_customer")}(<span class="k">Customer</span>(${s(f.name)}, ${s(f.phone)}, ${s(f.email)}))`);
   S.data.cart.lines.forEach((l) => {
     lines.push(`${m("add_item")}(${codeColor(l.code)}${l.qty > 1 ? `, quantity=${l.qty}` : ""})`);
   });
@@ -292,6 +307,8 @@ function updateBuilderCode() {
   if (f.note) lines.push(`${m("with_note")}(${s(f.note)})`);
   if (corp) lines.push(`${m("with_invoice")}(${s(f.company)}, ${s(f.tax_number)})`);
   lines.push(`${m("build")}()   <span class="c"># → Order</span>`);
+  const ch = S.catalog.channels.find((c) => c.key === f.channel);
+  if (ch) lines.push("", `<span class="c"># Factory Method: bildirim kanalını alt sınıf üretir</span>`, `<span class="k">${ch.cls}</span>().<span class="m">create_channel</span>()   <span class="c"># → ${esc(ch.name)}</span>`);
   el.innerHTML = lines.join("\n");
 }
 
@@ -490,6 +507,7 @@ function viewTracking() {
       <h2>Sipariş #${o.id} · ${esc(o.type)}</h2>
       <dl class="kv">
         <dt>Müşteri</dt><dd>${esc(o.customer)}</dd>
+        <dt>Bildirim</dt><dd>${esc(o.channel)}</dd>
         <dt>Ürünler</dt><dd>${o.items.map(esc).join("<br>")}</dd>
         <dt>Teslimat</dt><dd>${o.method ? `${esc(o.method)} · ~${o.minutes} dk` : "—"}</dd>
         <dt>Tutar</dt><dd>${o.total ? tl(o.total) : `${tl(o.subtotal)} (ödenmedi)`}</dd>
@@ -510,7 +528,7 @@ function viewTracking() {
   ], "Order her isteği o anki durum nesnesine devreder. Hangi geçişin izinli olduğu ve iptalde ne kadar iade yapılacağı durum sınıflarında tanımlı; Order'da if/else zinciri yok.")}
   ${note("behav", "Observer", "Davranışsal", [
     ["Subject", "OrderSubject"], ["ConcreteSubject", "Order"], ["Observer", "OrderObserver"],
-    ["ConcreteObserver", "CustomerNotifier, RestaurantPanel, CourierDispatcher, RefundHandler, AuditLog, Analytics"],
+    ["ConcreteObserver", "Sms/Email/PushNotifier, RestaurantPanel, CourierDispatcher, RefundHandler, AuditLog, Analytics"],
   ], "Her durum değişikliğinde Order yalnızca notify() çağırır; SMS, restoran paneli, kurye ataması ve iade sağdaki akışta görünür. Yeni dinleyici eklemek Order'ı değiştirmez — bu ekranın akışı da ayrı bir dinleyicidir.")}`;
 }
 
@@ -570,10 +588,10 @@ const GROUP = { Builder: "g-create", Decorator: "g-struct", Adapter: "g-struct",
 
 const SCENE = [
   {
-    pattern: "Giriş", pills: ["Builder", "Adapter", "Decorator", "Strategy", "State", "Observer"],
+    pattern: "Giriş", pills: ["Builder", "Factory Method", "Adapter", "Decorator", "Strategy", "State", "Observer", "Command"],
     title: "Yemek sipariş ve teslimat sistemi",
-    cap: "6 GoF kalıbı: Builder · Adapter, Decorator · Strategy, State, Observer",
-    say: "Merhaba. Projemiz bir yemek sipariş ve teslimat sistemi. Altı GoF kalıbı kullandık: yaratımsal grupta Builder, yapısal grupta Adapter ve Decorator, davranışsal grupta Strategy, State ve Observer. Tek bir siparişi baştan sona vererek hepsini göstereceğim.",
+    cap: "8 GoF kalıbı: Builder, Factory Method · Adapter, Decorator · Strategy, State, Observer, Command",
+    say: "Merhaba. Projemiz bir yemek sipariş ve teslimat sistemi. Sekiz GoF kalıbı kullandık: yaratımsal grupta Builder ve Factory Method, yapısal grupta Adapter ve Decorator, davranışsal grupta Strategy, State, Observer ve Command. Tek bir siparişi baştan sona vererek hepsini göstereceğim.",
     run: async () => { await resetDemo(true); },
   },
   {
@@ -667,7 +685,7 @@ const SCENE = [
     run: () => ACTS.do({ a: "complete" }), spot: "#side",
   },
   {
-    pattern: "Özet", pills: ["Builder", "Adapter", "Decorator", "Strategy", "State", "Observer"],
+    pattern: "Özet", pills: ["Builder", "Factory Method", "Adapter", "Decorator", "Strategy", "State", "Observer", "Command"],
     title: "Her kalıp gerçek bir sorunu çözüyor",
     cap: "Yeni ekstra, teslimat türü, ödeme servisi ya da dinleyici: mevcut koda dokunmadan eklenir",
     say: "Özetle her kalıp gerçek bir sorunu çözüyor. Yeni bir ekstra, teslimat türü, ödeme servisi ya da dinleyici eklemek mevcut kodu değiştirmeden mümkün. Dinlediğiniz için teşekkürler.",
@@ -856,6 +874,10 @@ const ACTS = {
   async preset(d) {
     const ok = await run(() => api("/api/cart/preset", { key: d.key, headcount: S.headcount }));
     if (ok !== undefined) render();
+  },
+  ochannel: (d) => {
+    S.form.channel = d.v;
+    render();
   },
   otype: (d) => {
     S.form.type = d.v;

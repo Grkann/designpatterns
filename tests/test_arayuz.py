@@ -57,7 +57,7 @@ def test_failover_payment_then_cancel_refunds_half_and_notifies_observers():
     info = app.order_info(app.orders[order_id])
     assert info["state"] == "İPTAL EDİLDİ" and info["refund"] == "740.00"
     sources = {e["source"] for e in app.events}
-    assert {"Order", "CustomerNotifier", "RestaurantPanel", "CourierDispatcher", "RefundHandler"} <= sources
+    assert {"Order", "SmsNotifier", "RestaurantPanel", "CourierDispatcher", "RefundHandler"} <= sources
 
 
 def test_paid_order_cannot_be_charged_twice():

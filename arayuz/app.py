@@ -33,10 +33,10 @@ from siparis.observers import (
     AnalyticsObserver,
     AuditLogObserver,
     CourierDispatcher,
-    CustomerNotifier,
     RefundHandler,
     RestaurantPanel,
 )
+from siparis.notification_channels import NOTIFIERS, notifier_for
 from siparis.order import Customer, Order
 from siparis.payment import FailoverPaymentGateway, GlobalCardAdapter, KolayPayAdapter, PaymentGateway
 
@@ -232,6 +232,7 @@ class DemoApp:
             ],
             "presets": [{"key": k, "name": name, "method": m} for k, (name, m) in PRESETS.items()],
             "coupons": {k: f"%{int(v * 100)}" for k, v in COUPONS.items()},
+            "channels": [{"key": k, "cls": cls.__name__, "name": cls().channel.name} for k, cls in NOTIFIERS.items()],
             "gateways": GATEWAYS,
             "actions": ACTIONS,
             "globalcard_limit": money(Decimal(str(GLOBALCARD_DEMO_LIMIT))),
@@ -313,7 +314,13 @@ class DemoApp:
     def build_order(self, data: dict) -> int:
         corporate = data.get("type") == "kurumsal"
         builder: OrderBuilder = CorporateOrderBuilder() if corporate else IndividualOrderBuilder()
-        builder.for_customer(Customer(f"C-{OrderBuilder.next_id}", data.get("name", ""), data.get("phone", "")))
+        customer = Customer(f"C-{OrderBuilder.next_id}", data.get("name", ""), data.get("phone", ""), data.get("email", ""))
+        channel_key = data.get("channel", "sms")
+        if channel_key not in NOTIFIERS:
+            raise DemoError(f"Bilinmeyen bildirim kanalı: {channel_key}")
+        notifier = notifier_for(channel_key, output=self._out(NOTIFIERS[channel_key].__name__))
+        notifier.check(customer)
+        builder.for_customer(customer)
         for item in self.cart.items:
             builder.add_item(item)
         if not data.get("pickup_only"):
@@ -327,10 +334,11 @@ class DemoApp:
         order = builder.build()
 
         self.orders[order.id] = order
-        self.meta[order.id] = {"type": "Kurumsal" if corporate else "Bireysel", "refund": None, "payments": []}
+        self.meta[order.id] = {"type": "Kurumsal" if corporate else "Bireysel", "refund": None, "payments": [],
+                               "channel": notifier.channel.name}
         for observer in (
             self.feed,
-            CustomerNotifier(output=self._out("CustomerNotifier")),
+            notifier,
             self.panel,
             self.couriers,
             self.audit,
@@ -437,6 +445,7 @@ class DemoApp:
             "type": meta["type"],
             "customer": order.customer.name,
             "phone": order.customer.phone,
+            "channel": meta["channel"],
             "address": order.address,
             "distance": order.distance_km,
             "items": order.item_descriptions(),

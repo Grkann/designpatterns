@@ -6,7 +6,8 @@ from siparis.checkout import CheckoutService
 from siparis.delivery import PickupDelivery, StandardDelivery
 from siparis.external.kolaypay import KolayPayClient
 from siparis.notifications import OrderObserver
-from siparis.observers import CourierDispatcher, CustomerNotifier, RefundHandler, RestaurantPanel
+from siparis.notification_channels import SmsNotifier
+from siparis.observers import CourierDispatcher, RefundHandler, RestaurantPanel
 from siparis.order_state import (
     CancelledState,
     DeliveredState,
@@ -88,7 +89,7 @@ def test_observers(simple_order, gateway):
     panel = RestaurantPanel(log.append)
     couriers = CourierDispatcher(["Ali"], log.append)
     refunds = RefundHandler(gateway, log.append)
-    simple_order.attach(CustomerNotifier(log.append))
+    simple_order.attach(SmsNotifier(log.append))
     simple_order.attach(panel)
     simple_order.attach(couriers)
     simple_order.attach(refunds)
