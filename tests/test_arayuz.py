@@ -96,3 +96,17 @@ def test_http_api_serves_page_and_reports_user_errors(server):
     assert status == 400 and body["kind"] == "ExtraNotApplicableError"
     status, body = _post(server, "/api/cart/add", {"product": "burger", "extras": ["duble_et"], "qty": 2})
     assert status == 200 and body["state"]["cart"]["count"] == 2
+
+
+def test_http_cart_quantity_undo_redo_and_invalid_value(server):
+    status, body = _post(server, "/api/cart/add", {"product": "burger", "qty": 2})
+    assert status == 200
+    idx = body["state"]["cart"]["lines"][0]["index"]
+    status, body = _post(server, "/api/cart/quantity", {"index": idx, "qty": 4})
+    assert status == 200 and body["state"]["cart"]["count"] == 4
+    status, body = _post(server, "/api/cart/quantity", {"index": idx, "qty": 2.5})
+    assert status == 400 and body["kind"] == "CartError"
+    status, body = _post(server, "/api/cart/undo", {})
+    assert status == 200 and body["state"]["cart"]["count"] == 2
+    status, body = _post(server, "/api/cart/redo", {})
+    assert status == 200 and body["state"]["cart"]["count"] == 4

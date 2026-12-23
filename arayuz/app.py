@@ -12,7 +12,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from siparis.builder import COUPONS, CorporateOrderBuilder, IndividualOrderBuilder, OrderBuilder, OrderDirector
-from siparis.cart import AddItemCommand, AddMenuCommand, Cart, CartHistory, ClearCartCommand, RemoveItemCommand
+from siparis.cart import AddItemCommand, AddMenuCommand, Cart, CartHistory, ChangeQuantityCommand, ClearCartCommand, RemoveItemCommand
 from siparis.checkout import CheckoutService
 from siparis.delivery import (
     BadWeatherExpressDelivery,
@@ -258,6 +258,9 @@ class DemoApp:
         if not 0 <= index < len(self.cart):
             raise DemoError("Sepette böyle bir satır yok.")
         self._run(RemoveItemCommand(self.cart, index))
+
+    def cart_change_quantity(self, index: int, qty: int) -> None:
+        self._run(ChangeQuantityCommand(self.cart, index, qty))
 
     def cart_clear(self) -> None:
         if len(self.cart) == 0:

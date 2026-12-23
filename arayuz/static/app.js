@@ -162,7 +162,13 @@ function viewCart() {
           <span class="q">${l.qty}×</span>
           <span class="d">${esc(l.description)}<code>${esc(l.code)}</code></span>
           <b>${tl(l.line_total)}</b>
-          <button class="x" data-act="remove" data-i="${l.index}" title="Bir adet çıkar">×</button>
+          <div class="cart-controls">
+            <input class="inline-input cart-qty" type="number" min="1" max="50" step="1"
+              value="${l.qty}" required aria-label="${esc(l.description)} yeni adedi">
+            <button class="btn ghost small" data-act="quantity" data-i="${l.index}"
+              title="ChangeQuantityCommand">Güncelle</button>
+            <button class="x" data-act="remove" data-i="${l.index}" title="Bir adet çıkar">×</button>
+          </div>
         </div>`)
         .join("")
     : `<div class="empty">Sepet boş</div>`;
@@ -858,6 +864,12 @@ const ACTS = {
   },
   async remove(d) {
     await run(() => api("/api/cart/remove", { index: Number(d.i) }));
+    render();
+  },
+  async quantity(d, button) {
+    const input = button.closest(".cart-line").querySelector(".cart-qty");
+    if (!input.reportValidity() || input.value === "") return;
+    await run(() => api("/api/cart/quantity", { index: Number(d.i), qty: Number(input.value) }));
     render();
   },
   async clear() {

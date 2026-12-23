@@ -49,7 +49,7 @@ tests/                    birim ve entegrasyon testleri
 | Decorator | Yapısal | `siparis/menu.py` | Component → `MenuItem` · ConcreteComponent → `Dish` · Decorator → `ItemExtra` · ConcreteDecorator → `ExtraCheese`, `ExtraSauce`, `DoubleMeat`, `LargePortion`, `GlutenFreeBase`, `DrinkUpgrade`, `ExtraDip` |
 | Strategy | Davranışsal | `siparis/delivery.py` | Strategy → `DeliveryStrategy` · ConcreteStrategy → `StandardDelivery`, `ExpressDelivery`, `PickupDelivery`, `ScheduledDelivery`, `BadWeatherExpressDelivery` · Context → `PriceCalculator` · Client → `CheckoutService` |
 | State | Davranışsal | `siparis/order_state.py` | Context → `Order` · State → `OrderState` · ConcreteState → `AwaitingPaymentState`, `ReceivedState`, `PreparingState`, `OnTheWayState`, `ReadyForPickupState`, `DeliveredState`, `CancelledState` |
-| Command | Davranışsal | `siparis/cart.py` | Command → `CartCommand` · ConcreteCommand → `AddItemCommand`, `AddMenuCommand`, `RemoveItemCommand`, `ClearCartCommand` · Receiver → `Cart` · Invoker → `CartHistory` · Client → `DemoApp` |
+| Command | Davranışsal | `siparis/cart.py` | Command → `CartCommand` · ConcreteCommand → `AddItemCommand`, `AddMenuCommand`, `RemoveItemCommand`, `ClearCartCommand`, `ChangeQuantityCommand` · Receiver → `Cart` · Invoker → `CartHistory` · Client → `DemoApp` |
 | Observer | Davranışsal | `siparis/notifications.py`, `siparis/observers.py` | Subject → `OrderSubject` · ConcreteSubject → `Order` · Observer → `OrderObserver` · ConcreteObserver → `SmsNotifier` / `EmailNotifier` / `PushNotifier`, `RestaurantPanel`, `CourierDispatcher`, `RefundHandler`, `AuditLogObserver`, `AnalyticsObserver` |
 
 Tüm arayüzler `abc.ABC` + `@abstractmethod` ile açıkça tanımlanmıştır. Dile gömülü kalıp karşılığı (lambda vb.) ve kütüphane/çerçeve kalıbı kullanılmamıştır; Observer dahil hepsi elle yazılmıştır.
@@ -59,7 +59,7 @@ Tüm arayüzler `abc.ABC` + `@abstractmethod` ile açıkça tanımlanmıştır. 
 ## Kalıplar birbirine nasıl bağlanıyor?
 
 ```
-Cart + CartHistory  (Command: ekle / çıkar / temizle, geri al / yinele)
+Cart + CartHistory  (Command: ekle / çıkar / miktar değiştir / temizle, geri al / yinele)
         │ cart.items
         ▼
 IndividualOrderBuilder / CorporateOrderBuilder  (+ OrderDirector hazır menüler)
@@ -85,6 +85,11 @@ CheckoutService.checkout(order, DeliveryStrategy)
         └─ AnalyticsObserver   (alınan / teslim / iptal sayıları, ciro)
 ```
 
+Sepet ekranındaki miktar güncelleme işlemi `ChangeQuantityCommand` ile
+gerçekleşir. Arka arkaya duran aynı ürün grubunun adedi 1–50 arasında
+değiştirilebilir; diğer gruplar korunur. Değişiklik bir işlem olarak kaydedilir
+ve geri alınıp yinelenebilir.
+
 ## Kalıp kaldırılırsa ne olur? (gereklilik kontrolü)
 
 - **Builder yok** → 9 parametreli kurucu; kurumsal/bireysel kuralları her çağrı yerinde tekrarlanır, geçersiz sipariş nesnesi oluşabilir.
@@ -102,7 +107,7 @@ CheckoutService.checkout(order, DeliveryStrategy)
 
 | Adım | Ekranda ne var | Kalıp |
 |---|---|---|
-| 1. Sepet | Ekstralar ürünün etrafına katman katman sarılır; fiyat ve `LargePortion(ExtraCheese(Dish(...)))` zinciri canlı görünür. Hazır menüler `OrderDirector` ile kurulur. Ekleme, çıkarma, temizleme ve hazır menü birer komuttur; "Geri al / Yinele" ve işlem geçmişi `CartHistory`'den gelir. | Decorator, Builder (Director), Command |
+| 1. Sepet | Ekstralar ürünün etrafına katman katman sarılır; fiyat ve `LargePortion(ExtraCheese(Dish(...)))` zinciri canlı görünür. Hazır menüler `OrderDirector` ile kurulur. Ekleme, çıkarma, miktar güncelleme, temizleme ve hazır menü birer komuttur; "Geri al / Yinele" ve işlem geçmişi `CartHistory`'den gelir. | Decorator, Builder (Director), Command |
 | 2. Sipariş bilgileri | Bildirim kanalı (SMS / e-posta / uygulama / WhatsApp) seçilir; seçilen `ConcreteCreator` kendi kanalını `create_channel()` ile üretir. Bireysel/kurumsal builder seçilir; formdan oluşan `.for_customer().add_item()...build()` zinciri gösterilir, kural ihlalleri builder hatası olarak çıkar. | Builder, Factory Method |
 | 3. Teslimat | Beş teslimat stratejisi aynı `PriceCalculator` ile hesaplanır; siparişe uymayanlar nedeniyle birlikte pasif görünür. | Strategy |
 | 4. Ödeme | KolayPay, GlobalCard veya yedekli ödeme; adaptörün dış servise yaptığı çağrı (kuruş/float, sözlük/durum kodu) adım adım listelenir. | Adapter |

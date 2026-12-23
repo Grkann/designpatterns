@@ -85,6 +85,8 @@ class Handler(BaseHTTPRequestHandler):
             return app.cart_add(d["product"], d.get("extras", []), d.get("qty", 1))
         if path == "/api/cart/remove":
             return app.cart_remove(int(d["index"]))
+        if path == "/api/cart/quantity":
+            return app.cart_change_quantity(d.get("index"), d.get("qty"))
         if path == "/api/cart/clear":
             return app.cart_clear()
         if path == "/api/cart/undo":

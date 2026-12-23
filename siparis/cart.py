@@ -1,6 +1,6 @@
 # Command
 # Command: CartCommand
-# ConcreteCommand: AddItemCommand, AddMenuCommand, RemoveItemCommand, ClearCartCommand
+# ConcreteCommand: AddItemCommand, AddMenuCommand, RemoveItemCommand, ClearCartCommand, ChangeQuantityCommand
 # Receiver: Cart
 # Invoker: CartHistory
 # Client: arayuz/app.py (DemoApp), main.py
@@ -32,6 +32,21 @@ class Cart:
 
     def replace_all(self, items):
         self.items = list(items)
+
+    def group_bounds(self, index):
+        """Arayüzle aynı şekilde, arka arkaya duran aynı nesneleri grupla."""
+        if type(index) is not int or not 0 <= index < len(self.items):
+            raise CartError("Sepette böyle bir satır yok.")
+        item = self.items[index]
+        start, stop = index, index + 1
+        while start > 0 and self.items[start - 1] is item:
+            start -= 1
+        while stop < len(self.items) and self.items[stop] is item:
+            stop += 1
+        return start, stop
+
+    def replace_group(self, start, stop, item, quantity):
+        self.items[start:stop] = [item] * quantity
 
     def __len__(self):
         return len(self.items)
@@ -100,6 +115,39 @@ class RemoveItemCommand(CartCommand):
     def description(self):
         name = self.removed.description() if self.removed else "ürün"
         return f"{name} çıkarıldı"
+
+
+class ChangeQuantityCommand(CartCommand):
+    MAX_QUANTITY = 50
+
+    def __init__(self, cart, index, quantity):
+        if type(quantity) is not int or not 1 <= quantity <= self.MAX_QUANTITY:
+            raise CartError("Adet 1 ile 50 arasında tam sayı olmalı.")
+        self.cart = cart
+        self.index = index
+        self.quantity = quantity
+        self.start = None
+        self.previous_quantity = None
+        self.item = None
+
+    def execute(self):
+        start, stop = self.cart.group_bounds(self.index)
+        previous_quantity = stop - start
+        if previous_quantity == self.quantity:
+            raise CartError("Adet zaten aynı.")
+        self.start = start
+        self.previous_quantity = previous_quantity
+        self.item = self.cart.items[start]
+        self.cart.replace_group(start, stop, self.item, self.quantity)
+
+    def undo(self):
+        if self.start is None:
+            raise CartError("Henüz uygulanmamış işlem geri alınamaz.")
+        self.cart.replace_group(self.start, self.start + self.quantity,
+                                self.item, self.previous_quantity)
+
+    def description(self):
+        return f"{self.item.description()}: {self.previous_quantity} → {self.quantity} adet"
 
 
 class ClearCartCommand(CartCommand):

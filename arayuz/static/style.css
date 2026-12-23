@@ -155,6 +155,8 @@ code, .mono { font-family: var(--mono); font-size: .88em; }
   display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto auto; gap: .5rem; align-items: center;
   padding: .45rem 0; border-bottom: 1px solid var(--line);
 }
+.cart-controls { display: flex; gap: .3rem; align-items: center; flex-wrap: wrap; }
+.cart-controls .cart-qty { width: 4rem; padding: .3rem; }
 .cart-line .q { font-weight: 700; color: var(--muted); }
 .cart-line .d { font-size: .92rem; }
 .cart-line .d code { display: block; color: var(--muted); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
