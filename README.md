@@ -14,7 +14,7 @@ python -m arayuz          # tarayıcı arayüzü: http://127.0.0.1:8000 kendili�
 python main.py            # konsol demo senaryosu (3 sipariş akışı)
 
 pip install pytest        # yalnızca testler için
-python -m pytest -q       # 109 test
+python -m pytest -q       # tüm testler
 ```
 
 8000 portu doluysa başka bir port verilebilir: `python -m arayuz 8080`. Arayüzde sağ üstteki **Sıfırla** tüm siparişleri ve sepeti temizler; her adım serbestçe denenebilir. Bilerek kural dışı işlemler de yapılabilir: kolaya "duble et" eklemek, kurumsal siparişte kupon girmek, yoldaki siparişi iptal etmek gibi. Bu durumlarda ilgili kalıbın verdiği hata ekranda gösterilir.
@@ -26,7 +26,7 @@ siparis/                  çekirdek: kalıpların uygulandığı kod
   builder.py              Builder  — OrderBuilder, Individual/CorporateOrderBuilder, OrderDirector
   menu.py                 Decorator — MenuItem, Dish, ItemExtra ve ekstralar
   cart.py                 Command  — Cart, CartCommand ve komutlar, CartHistory (geri al / yinele)
-  notification_channels.py  Factory Method — CustomerNotifier, Sms/Email/PushNotifier, bildirim kanalları
+  notification_channels.py  Factory Method — CustomerNotifier, Sms/Email/Push/WhatsAppNotifier, bildirim kanalları
   delivery.py             Strategy — DeliveryStrategy, 5 teslimat yöntemi, PriceCalculator
   payment.py              Adapter  — PaymentGateway, KolayPay/GlobalCard adaptörleri, yedekli ödeme
   external/               Adaptee'ler — değiştiremediğimiz dış ödeme servislerini taklit eder
@@ -36,7 +36,7 @@ siparis/                  çekirdek: kalıpların uygulandığı kod
   order.py, checkout.py   Order (Context/Subject/Product) ve ödeme akışı
 arayuz/                   tarayıcı arayüzü (http.server + tek sayfa HTML/JS); yeni kalıp eklemez
 main.py                   konsol demo senaryosu
-tests/                    109 test
+tests/                    birim ve entegrasyon testleri
 ```
 
 ## Kullanılan kalıplar ve rollerin karşılandığı tipler
@@ -44,7 +44,7 @@ tests/                    109 test
 | Kalıp | Grup | Dosya | Roller → Tipler |
 |---|---|---|---|
 | Builder | Yaratımsal | `siparis/builder.py` | Builder → `OrderBuilder` · ConcreteBuilder → `IndividualOrderBuilder`, `CorporateOrderBuilder` · Director → `OrderDirector` · Product → `Order` |
-| Factory Method | Yaratımsal | `siparis/notification_channels.py` | Creator → `CustomerNotifier` · ConcreteCreator → `SmsNotifier`, `EmailNotifier`, `PushNotifier` · Product → `NotificationChannel` · ConcreteProduct → `SmsChannel`, `EmailChannel`, `PushChannel` |
+| Factory Method | Yaratımsal | `siparis/notification_channels.py` | Creator → `CustomerNotifier` · ConcreteCreator → `SmsNotifier`, `EmailNotifier`, `PushNotifier`, `WhatsAppNotifier` · Product → `NotificationChannel` · ConcreteProduct → `SmsChannel`, `EmailChannel`, `PushChannel`, `WhatsAppChannel` |
 | Adapter | Yapısal | `siparis/payment.py` | Target → `PaymentGateway` · Adapter → `KolayPayAdapter`, `GlobalCardAdapter` · Adaptee → `KolayPayClient`, `GlobalCardSDK` · Client → `CheckoutService`, `RefundHandler` |
 | Decorator | Yapısal | `siparis/menu.py` | Component → `MenuItem` · ConcreteComponent → `Dish` · Decorator → `ItemExtra` · ConcreteDecorator → `ExtraCheese`, `ExtraSauce`, `DoubleMeat`, `LargePortion`, `GlutenFreeBase`, `DrinkUpgrade`, `ExtraDip` |
 | Strategy | Davranışsal | `siparis/delivery.py` | Strategy → `DeliveryStrategy` · ConcreteStrategy → `StandardDelivery`, `ExpressDelivery`, `PickupDelivery`, `ScheduledDelivery`, `BadWeatherExpressDelivery` · Context → `PriceCalculator` · Client → `CheckoutService` |
@@ -77,7 +77,7 @@ CheckoutService.checkout(order, DeliveryStrategy)
         │ accept() / hand_over() / complete() / cancel()   (State)
         ▼
  Order.change_state() → notify(OrderEvent)                 (Observer)
-        ├─ Sms/Email/PushNotifier (Factory Method: create_channel() ile kanal)
+        ├─ Sms/Email/Push/WhatsAppNotifier (Factory Method: create_channel() ile kanal)
         ├─ RestaurantPanel     (aktif siparişler)
         ├─ CourierDispatcher   (kurye ata / serbest bırak / bekleme kuyruğu)
         ├─ RefundHandler       (iptal oranına göre PaymentGateway.refund)
@@ -93,7 +93,7 @@ CheckoutService.checkout(order, DeliveryStrategy)
 - **Strategy yok** → `PriceCalculator` içinde yönteme göre if/elif; yeni teslimat türü çekirdek kodu değiştirir. Ücret, süre ve uygunluk kuralı (`unavailable_reason`: adres zorunluluğu, ekspresin 8 km sınırı) yöntemin kendi sınıfındadır; `CheckoutService` bunları bilmez.
 - **State yok** → `Order`'ın her metodunda `if status == ...` kontrolleri; izinli geçişler, iptalde iade oranı ve "ödenmiş siparişten tekrar para çekilmez" kuralı dağınık olur.
 - **Command yok** → sepet işlemleri doğrudan listeyi değiştirir; işlemin ne yaptığı saklanmadığı için geri alma her işlem türü için ayrı ayrı yazılmak zorunda kalır. Command'da her işlem kendi `undo()`'sunu bilir, `CartHistory` hangi komut olduğunu bilmeden geri alır.
-- **Factory Method yok** → `CustomerNotifier` kanalı kendi içinde `if kanal == ...` ile seçer; yeni kanal (ör. WhatsApp) bu sınıfı değiştirmeyi gerektirir. Factory Method'da mesaj hazırlama tek yerde kalır, kanalı `create_channel()` ile alt sınıf üretir.
+- **Factory Method yok** → `CustomerNotifier` kanalı kendi içinde `if kanal == ...` ile seçer; yeni kanal (ör. Telegram) bu sınıfı değiştirmeyi gerektirir. Factory Method'da mesaj hazırlama tek yerde kalır, kanalı `create_channel()` ile alt sınıf üretir.
 - **Observer yok** → `Order`, SMS, panel, kurye, iade, denetim ve analitik servislerini doğrudan çağırır; her yeni dinleyici `Order`'ı değiştirir.
 
 ## Arayüz
@@ -103,7 +103,7 @@ CheckoutService.checkout(order, DeliveryStrategy)
 | Adım | Ekranda ne var | Kalıp |
 |---|---|---|
 | 1. Sepet | Ekstralar ürünün etrafına katman katman sarılır; fiyat ve `LargePortion(ExtraCheese(Dish(...)))` zinciri canlı görünür. Hazır menüler `OrderDirector` ile kurulur. Ekleme, çıkarma, temizleme ve hazır menü birer komuttur; "Geri al / Yinele" ve işlem geçmişi `CartHistory`'den gelir. | Decorator, Builder (Director), Command |
-| 2. Sipariş bilgileri | Bildirim kanalı (SMS / e-posta / uygulama) seçilir; seçilen `ConcreteCreator` kendi kanalını `create_channel()` ile üretir. Bireysel/kurumsal builder seçilir; formdan oluşan `.for_customer().add_item()...build()` zinciri gösterilir, kural ihlalleri builder hatası olarak çıkar. | Builder, Factory Method |
+| 2. Sipariş bilgileri | Bildirim kanalı (SMS / e-posta / uygulama / WhatsApp) seçilir; seçilen `ConcreteCreator` kendi kanalını `create_channel()` ile üretir. Bireysel/kurumsal builder seçilir; formdan oluşan `.for_customer().add_item()...build()` zinciri gösterilir, kural ihlalleri builder hatası olarak çıkar. | Builder, Factory Method |
 | 3. Teslimat | Beş teslimat stratejisi aynı `PriceCalculator` ile hesaplanır; siparişe uymayanlar nedeniyle birlikte pasif görünür. | Strategy |
 | 4. Ödeme | KolayPay, GlobalCard veya yedekli ödeme; adaptörün dış servise yaptığı çağrı (kuruş/float, sözlük/durum kodu) adım adım listelenir. | Adapter |
 | 5. Takip | Durum makinesi, izinli/izinsiz geçişler, iptalde iade oranı; sağ panelde dinleyicilerin (SMS, restoran, kurye, iade, analitik) canlı tepkileri. | State, Observer |
@@ -111,6 +111,14 @@ CheckoutService.checkout(order, DeliveryStrategy)
 Demo için GlobalCard limiti 500 TL tutulmuştur: bu tutarın üstünde GlobalCard reddeder, "Yedekli ödeme" KolayPay'e geçer.
 
 **Sunum modu:** Sağ üstteki "▶ Sunum modu" demoyu sıfırlar ve hazır bir senaryoyu tek tuşla oynatır. Her "İleri" (→ / Boşluk) bir adımı kendisi yapar, ilgili yeri vurgular ve alttaki şeritte kalıbın adını ve kısa açıklamasını gösterir. `N` tuşu prova için konuşma notunu açar/kapatır, `Esc` sunumdan çıkar.
+
+### WhatsApp bildirim kanalı
+
+Sipariş bilgileri ekranında WhatsApp seçildiğinde `WhatsAppNotifier` kendi
+`WhatsAppChannel` nesnesini üretir. Türkiye cep telefonu numarası +90 biçimine
+normalleştirilir; geçersiz numara sipariş oluşturulmadan reddedilir. Bildirim
+başlığı ve metni takip ekranında görünür. Bu bir simülasyondur; gerçek mesaj
+göndermez ve harici API gerektirmez.
 
 ## Testler
 

@@ -120,7 +120,7 @@ def test_new_channel_without_changing_creator(simple_order):
 
 
 def test_notifier_for_lookup():
-    assert set(NOTIFIERS) == {"sms", "eposta", "uygulama"}
+    assert set(NOTIFIERS) == {"sms", "eposta", "uygulama", "whatsapp"}
     assert isinstance(notifier_for("uygulama"), PushNotifier)
     with pytest.raises(ChannelError, match="Bilinmeyen"):
         notifier_for("faks")

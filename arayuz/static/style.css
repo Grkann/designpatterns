@@ -385,5 +385,5 @@ body.auto { cursor: none; }
 .cmd-history { margin: .2rem 0 .6rem 1.2rem; padding: 0; font-size: .82rem; color: var(--muted); }
 .cmd-history li { margin: .1rem 0; }
 .cmd-history li:last-child { color: var(--ink); font-weight: 600; }
-.channel-seg { margin: .3rem 0 0; }
+.channel-seg { margin: .3rem 0 0; display: flex; flex-wrap: wrap; }
 .channel-seg button { white-space: nowrap; }

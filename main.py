@@ -12,7 +12,7 @@ from siparis.external.globalcard import GlobalCardSDK
 from siparis.external.kolaypay import KolayPayClient
 from siparis.menu import DoubleMeat, ExtraCheese, ExtraNotApplicableError, ExtraSauce, default_catalog
 from siparis.money import fmt
-from siparis.notification_channels import ChannelError, EmailNotifier, PushNotifier, SmsNotifier
+from siparis.notification_channels import ChannelError, EmailNotifier, PushNotifier, SmsNotifier, WhatsAppNotifier
 from siparis.observers import CourierDispatcher, RefundHandler, RestaurantPanel
 from siparis.order import Customer
 from siparis.order_state import InvalidTransitionError
@@ -53,7 +53,7 @@ def main():
         print(f"  - {item.description()}")
 
     title("0b) Bildirim kanalı — Factory Method")
-    for notifier in (SmsNotifier(), EmailNotifier(), PushNotifier()):
+    for notifier in (SmsNotifier(), EmailNotifier(), PushNotifier(), WhatsAppNotifier()):
         print(f"  {type(notifier).__name__}.create_channel() → {type(notifier.channel).__name__}")
     try:
         EmailNotifier().check(Customer("C-10", "Can", "0544"))

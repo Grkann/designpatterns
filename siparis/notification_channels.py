@@ -1,10 +1,11 @@
 # Factory Method
 # Creator: CustomerNotifier
-# ConcreteCreator: SmsNotifier, EmailNotifier, PushNotifier
+# ConcreteCreator: SmsNotifier, EmailNotifier, PushNotifier, WhatsAppNotifier
 # Product: NotificationChannel
-# ConcreteProduct: SmsChannel, EmailChannel, PushChannel
+# ConcreteProduct: SmsChannel, EmailChannel, PushChannel, WhatsAppChannel
 
 from abc import ABC, abstractmethod
+import re
 
 from .money import fmt
 from .notifications import OrderObserver
@@ -81,6 +82,39 @@ class PushChannel(NotificationChannel):
         return f"[Bildirim -> uygulama:{self.address(customer)}] {title}: {text}"
 
 
+class WhatsAppChannel(NotificationChannel):
+    """Türkiye cep telefonu numaralarına yönelik bildirim simülasyonu."""
+    name = "WhatsApp"
+
+    def address(self, customer):
+        if not isinstance(customer.phone, str):
+            return ""
+        raw = customer.phone.strip()
+        if not re.fullmatch(r"[+0-9 ()-]+", raw):
+            return ""
+        compact = re.sub(r"[ ()-]", "", raw)
+        if compact.startswith("+90"):
+            local = compact[3:]
+        elif compact.startswith("0090"):
+            local = compact[4:]
+        elif compact.startswith("90"):
+            local = compact[2:]
+        elif compact.startswith("0"):
+            local = compact[1:]
+        else:
+            local = compact
+        if not re.fullmatch(r"5[0-9]{9}", local):
+            return ""
+        return "+90" + local
+
+    def check(self, customer):
+        if not self.address(customer):
+            raise ChannelError("WhatsApp için geçerli bir Türkiye cep telefonu numarası girin.")
+
+    def format(self, customer, title, text):
+        return f"[WhatsApp -> {self.address(customer)}] {title}: {text}"
+
+
 class CustomerNotifier(OrderObserver, ABC):
     def __init__(self, output=print):
         self.output = output
@@ -136,10 +170,16 @@ class PushNotifier(CustomerNotifier):
         return PushChannel()
 
 
+class WhatsAppNotifier(CustomerNotifier):
+    def create_channel(self):
+        return WhatsAppChannel()
+
+
 NOTIFIERS = {
     "sms": SmsNotifier,
     "eposta": EmailNotifier,
     "uygulama": PushNotifier,
+    "whatsapp": WhatsAppNotifier,
 }
 
 

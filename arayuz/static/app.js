@@ -259,6 +259,7 @@ function viewBuilder() {
           <div class="seg channel-seg">${S.catalog.channels
             .map((c) => `<button class="${f.channel === c.key ? "on" : ""}" data-act="ochannel" data-v="${c.key}" title="${c.cls}.create_channel()">${esc(c.name)}</button>`)
             .join("")}</div>
+          ${f.channel === "whatsapp" ? '<span class="small muted">WhatsApp simülasyonu: 05xx xxx xx xx veya +90 5xx xxx xx xx.</span>' : ""}
         </div>
         <label class="f full">Adres<input data-f="address" value="${esc(f.address)}" ${f.pickup_only ? "disabled" : ""}></label>
         <label class="f">Mesafe (km)<input data-f="distance" type="number" step="0.5" value="${esc(f.distance)}" ${f.pickup_only ? "disabled" : ""}></label>
